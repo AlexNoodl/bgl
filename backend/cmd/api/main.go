@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bgl/internal/platform/dotenv"
 	"context"
 	"net/http"
 	"os"
@@ -12,12 +13,12 @@ import (
 	"bgl/internal/platform/jobs"
 	"bgl/internal/platform/logging"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 )
 
 func main() {
+	dotenv.Load()
 	logger := logging.New()
 
 	addr := os.Getenv("API_ADDR")
@@ -51,6 +52,17 @@ func main() {
 		logger.Warn("api: COOKIE_SECURE=false — session cookies will be sent over plain HTTP, dev/LAN use only")
 	}
 
+	corsRaw := os.Getenv("CORS_ALLOWED_ORIGINS")
+	if corsRaw == "" {
+		corsRaw = httpx.DefaultCORSAllowedOrigins
+	}
+	corsOrigins, err := httpx.ParseAllowedOrigins(corsRaw)
+	if err != nil {
+		logger.Error("api: invalid CORS_ALLOWED_ORIGINS", "error", err)
+		os.Exit(1)
+	}
+	logger.Info("api: CORS enabled", "allowed_origins", corsOrigins)
+
 	mux := http.NewServeMux()
 	registerRoutes(mux, routesDeps{
 		Pool:          pool,
@@ -63,7 +75,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:         addr,
-		Handler:      httpx.WithLogging(logger)(sessionMiddleware(httpx.MuxErrors(mux))),
+		Handler:      httpx.WithLogging(logger)(httpx.CORS(corsOrigins)(sessionMiddleware(httpx.MuxErrors(mux)))),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  60 * time.Second,

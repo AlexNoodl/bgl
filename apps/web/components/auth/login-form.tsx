@@ -1,86 +1,80 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type SubmitEvent, useState } from "react";
-
+import {
+  AuthForm,
+  type AuthFormError,
+  type AuthFormField,
+  HIGHLIGHT_ONLY,
+} from "@/components/auth/auth-form";
+import { type LoginValues, loginSchema, messages } from "@/components/auth/schemas";
+import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api/client";
 
-// Временная форма авторизации
+const LOGIN_FIELDS: AuthFormField<LoginValues>[] = [
+  {
+    name: "identifier",
+    type: "text",
+    label: "Логин или Email",
+    placeholder: "Логин или Email",
+    emptyPlaceholder: messages.identifierRequired,
+    autoComplete: "username",
+  },
+  {
+    name: "password",
+    type: "password",
+    label: "Пароль",
+    placeholder: "Пароль",
+    emptyPlaceholder: messages.passwordRequired,
+    autoComplete: "current-password",
+    renderAfter: (value) => (
+      <div className="mt-4 flex h-9 items-center">
+        {value ? (
+          <Button asChild variant="link-muted" size="inline">
+            <Link href="/forgot-password">Не помню пароль</Link>
+          </Button>
+        ) : null}
+      </div>
+    ),
+  },
+];
+
 export function LoginForm() {
   const router = useRouter();
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [welcomeMessage, setWelcomeMessage] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  async function handleSubmit(event: SubmitEvent) {
-    event.preventDefault();
-    setError(null);
-    setWelcomeMessage(null);
-    setIsSubmitting(true);
+  async function login(values: LoginValues): Promise<AuthFormError<LoginValues>[] | void> {
+    const { error } = await apiClient.POST("/v1/auth/login", { body: values });
 
-    try {
-      const { data, error: apiError } = await apiClient.POST("/v1/auth/login", {
-        body: { identifier, password },
-      });
-
-      if (apiError) {
-        setError(apiError.error.message);
-        return;
+    if (error) {
+      const { code, field } = error.error;
+      if (code === "INVALID_CREDENTIALS") {
+        return [
+          { field: "identifier", message: messages.invalidCredentials },
+          { field: "password", message: HIGHLIGHT_ONLY },
+        ];
       }
-
-      setWelcomeMessage(`Добро пожаловать, ${data.username}!`);
-      router.push("/");
-      router.refresh();
-    } catch {
-      setError("Не удалось связаться с сервером. Попробуйте позже.");
-    } finally {
-      setIsSubmitting(false);
+      if (code === "VALIDATION_ERROR" && field === "identifier") {
+        return [{ field, message: messages.identifierRequired }];
+      }
+      if (code === "VALIDATION_ERROR" && field === "password") {
+        return [{ field, message: messages.passwordRequired }];
+      }
+      return [{ message: "Не удалось войти. Попробуйте позже." }];
     }
+
+    router.push("/");
+    router.refresh();
   }
 
   return (
-    <form onSubmit={(event) => handleSubmit(event)} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="identifier" className="text-14 font-medium text-foreground">
-          Email или username
-        </label>
-        <input
-          id="identifier"
-          name="identifier"
-          type="text"
-          autoComplete="username"
-          required
-          value={identifier}
-          onChange={(event) => setIdentifier(event.target.value)}
-          className="rounded-md border border-input bg-background px-3 py-2 text-14 text-foreground outline-none focus:ring-2 focus:ring-ring"
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="password" className="text-14 font-medium text-foreground">
-          Пароль
-        </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          className="rounded-md border border-input bg-background px-3 py-2 text-14 text-foreground outline-none focus:ring-2 focus:ring-ring"
-        />
-      </div>
-      {error ? <p className="text-14 text-destructive">{error}</p> : null}
-      {welcomeMessage ? <p className="text-14 text-foreground">{welcomeMessage}</p> : null}
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="rounded-md bg-primary px-3 py-2 text-14 font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-      >
-        {isSubmitting ? "Вход…" : "Войти"}
-      </button>
-    </form>
+    <AuthForm
+      schema={loginSchema}
+      defaultValues={{ identifier: "", password: "" }}
+      fields={LOGIN_FIELDS}
+      submitLabel="Войти"
+      onSubmit={login}
+      className="gap-5"
+    />
   );
 }

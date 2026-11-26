@@ -12,11 +12,14 @@ import (
 	"bgl/internal/modules/auth"
 	"bgl/internal/modules/catalog"
 	"bgl/internal/platform/db"
+	"bgl/internal/platform/dotenv"
 	"bgl/internal/platform/jobs"
 	"bgl/internal/platform/logging"
 )
 
 func main() {
+	dotenv.Load()
+
 	logger := logging.New()
 	logger.Info("worker: starting")
 

@@ -15,3 +15,13 @@ describe("cn", () => {
     expect(cn("px-2 py-1", "px-4")).toBe("py-1 px-4");
   });
 });
+
+describe("cn with the project's font-size scale", () => {
+  it("keeps a custom text size next to a text color", () => {
+    expect(cn("text-14 text-neutral-900")).toBe("text-14 text-neutral-900");
+  });
+
+  it("lets a later custom text size override an earlier one", () => {
+    expect(cn("text-14", "text-12")).toBe("text-12");
+  });
+});

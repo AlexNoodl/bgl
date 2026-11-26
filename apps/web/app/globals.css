@@ -48,6 +48,20 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
+  /* Палитра из Figma (переменные neutral/*, red/*, blue/*) — названия шкалы как в макете,
+     поэтому дефолтные шкалы Tailwind с теми же именами сброшены */
+  --color-neutral-*: initial;
+  --color-neutral-50: #09090b;
+  --color-neutral-100: #171717;
+  --color-neutral-300: #404040;
+  --color-neutral-500: #737373;
+  --color-neutral-900: #f5f5f5;
+  --color-red-*: initial;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-blue-*: initial;
+  --color-blue-600: #60a5fa;
+
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 
   --text-*: initial;
@@ -55,6 +69,9 @@
   --text-32: 2rem;
   --text-16: 1rem;
   --text-14: 0.875rem;
+  --text-14--letter-spacing: 0.005em;
+  --text-12: 0.75rem;
+  --text-12--letter-spacing: 0.015em;
 
   --breakpoint-*: initial;
   --breakpoint-tablet: 1023px;
